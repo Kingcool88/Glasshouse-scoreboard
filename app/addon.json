@@ -1,0 +1,18 @@
+{
+  "api": 3,
+  "permissions": ["messages"],
+  "settings": [
+    { "key": "perPage", "type": "number", "label": { "en": "Lines a page", "sv": "Rader per sida" },
+      "help": { "en": "A longer board turns its pages by itself.", "sv": "En längre tavla bläddrar själv." },
+      "min": 3, "max": 12, "step": 1, "default": 8 },
+    { "key": "pageSeconds", "type": "number", "label": { "en": "Seconds a page", "sv": "Sekunder per sida" },
+      "min": 3, "max": 30, "step": 1, "default": 7 },
+    { "key": "corner", "type": "select", "label": { "en": "Corner", "sv": "Hörn" }, "default": "bottom-right",
+      "options": [
+        { "value": "bottom-right", "label": { "en": "Bottom right", "sv": "Nere till höger" } },
+        { "value": "bottom-left", "label": { "en": "Bottom left", "sv": "Nere till vänster" } },
+        { "value": "top-right", "label": { "en": "Top right", "sv": "Uppe till höger" } },
+        { "value": "top-left", "label": { "en": "Top left", "sv": "Uppe till vänster" } }
+      ] }
+  ]
+}

@@ -1,0 +1,28 @@
+# A tag v<version> builds the .ipk and attaches it to that tag's release,
+# with its SHA-256, for the Glasshouse catalog entry.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Version matches the tag
+        run: |
+          v=$(node -p "require('./app/appinfo.json').version")
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "appinfo.json says $v, the tag $GITHUB_REF_NAME"; exit 1; }
+      - run: npm i -g @webos-tools/cli
+      - run: scripts/build.sh | tee dist/SHA256SUMS
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes ""
+          gh release upload "$GITHUB_REF_NAME" dist/*.ipk dist/SHA256SUMS --clobber
