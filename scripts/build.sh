@@ -4,5 +4,5 @@
 set -e
 cd "$(dirname "$0")/.."
 rm -rf dist
-ares-package app -o dist
+ares-package app -o dist >&2
 cd dist && sha256sum ./*.ipk
