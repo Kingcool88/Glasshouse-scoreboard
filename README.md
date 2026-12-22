@@ -98,8 +98,8 @@ scp dist/com.tvweb.addon.scoreboard_*_all.ipk root@<tv>:/tmp/
 ssh root@<tv> /var/lib/tvweb/tvwebctl install-addon /tmp/com.tvweb.addon.scoreboard_<version>_all.ipk
 ```
 
-A tag `v<version>` matching `app/appinfo.json` builds the package and attaches
-it to that release with its SHA-256.
+A release `v<version>` matching `app/appinfo.json` builds the package and
+attaches it to the release with its SHA-256.
 
 ## Licence
 

@@ -1,9 +1,11 @@
-# A tag v<version> builds the .ipk and attaches it to that tag's release,
-# with its SHA-256, for the Glasshouse catalog entry.
+# A release v<version> (or a pushed tag of that name) builds the .ipk and
+# attaches it to the release, with its SHA-256, for the Glasshouse catalog.
 name: Release
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
 permissions:
   contents: write
 jobs:
@@ -17,12 +19,14 @@ jobs:
       - name: Version matches the tag
         run: |
           v=$(node -p "require('./app/appinfo.json').version")
-          test "v$v" = "$GITHUB_REF_NAME" || { echo "appinfo.json says $v, the tag $GITHUB_REF_NAME"; exit 1; }
+          tag="${{ github.event.release.tag_name || github.ref_name }}"
+          test "v$v" = "$tag" || { echo "appinfo.json says $v, the tag $tag"; exit 1; }
+          echo "TAG=$tag" >> "$GITHUB_ENV"
       - run: npm i -g @webos-tools/cli
       - run: scripts/build.sh | tee dist/SHA256SUMS
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes ""
-          gh release upload "$GITHUB_REF_NAME" dist/*.ipk dist/SHA256SUMS --clobber
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes ""
+          gh release upload "$TAG" dist/*.ipk dist/SHA256SUMS --clobber
