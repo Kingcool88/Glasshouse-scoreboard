@@ -83,7 +83,10 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
   var settings = { pageSeconds: 7, perPage: 8, corner: 'bottom-right' };
   var BOARD_PAGE = 8;
   var BOARD_PAGE_MS = 7000;
-  var bOpen = false, bTimer = null, showing = '';
+  var bOpen = false, bTimer = null, closeTimer = null, showing = '';
+  // Each start's number: the answer to an earlier one, such as the board
+  // still loading when a goal opens the add-on, is dropped.
+  var startSeq = 0;
   var lang = String(navigator.language || 'en').slice(0, 2);
   var TEXT = {
     en: { title: 'Scoreboard', wait: 'One moment…', empty: 'Nothing from Home Assistant yet. An automation sends the board, as the add-on\'s description says.', noApi: 'Glasshouse is not answering.' },
@@ -109,7 +112,8 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
     try { return JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || '{}') || {}; } catch (e) { return {}; }
   }
 
-  var LIVE = /^\d+(\+\d+)?['\u2019\u2032]$|^(HT|Halvtid|Halftime)$/i;
+  // A minute, 67', or in stoppage time as ESPN writes it, 45'+2' (or 90+3').
+  var LIVE = /^\d+(['\u2019\u2032]?\+\d+)?['\u2019\u2032]$|^(HT|Halvtid|Halftime)$/i;
   var SCORE = /^(.*\S)\s+(\d+\s*[\u2013\u2014-]\s*\d+)\s+(\S.*)$/;
   // A match not started, "Liverpool – Spurs": the teams either side, as with a score.
   var PAIR = /^(.*\S)\s+[\u2013\u2014]\s+(\S.*)$/;
@@ -217,7 +221,8 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
     clearTimeout(bPageTimer);
     bOpen = false;
     document.body.className = 'boff' + corner();
-    setTimeout(function () { window.close(); }, 1300);
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () { window.close(); }, 1300);
   }
 
   function show(message, name) {
@@ -280,13 +285,18 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
   // message: that one, which takes the place of whatever is up.
   function start(params) {
     var name = typeof params.message === 'string' ? params.message : 'board';
+    var seq = ++startSeq;
+    // A card that comes while the last one fades out keeps the window open.
+    clearTimeout(closeTimer);
     readSettings(function () {
+      if (seq !== startSeq) return;
       if (!bOpen) {
         boardDraw(null, 'wait');
         document.body.className = corner().slice(1);
         setTimeout(function () { document.body.className = 'bon' + corner(); }, 30);
       }
       fetchMessage(name, function (message, answered) {
+        if (seq !== startSeq) return;
         if (!answered) return show(null, '');
         show(message, name);
       });

@@ -1,6 +1,6 @@
 {
   "id": "com.tvweb.addon.scoreboard",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "vendor": "Kingcool88",
   "type": "web",
   "main": "index.html",
