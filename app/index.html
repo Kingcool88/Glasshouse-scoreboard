@@ -62,7 +62,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 .bgoal #bbar,.bgoalh #bbar,.bgoala #bbar{margin-top:8px}
 #bbar{height:3px;border-radius:2px;background:rgba(255,255,255,.1);margin-top:16px;overflow:hidden}
 #bleft{height:100%;width:100%;background:rgba(255,255,255,.35)}
-.bon #bleft{width:0;-webkit-transition:width linear;transition:width linear}
+
 .left #board{right:auto;left:65px}
 .top #board{bottom:auto;top:65px}
 </style>
@@ -86,8 +86,8 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
   var bOpen = false, bTimer = null, showing = '';
   var lang = String(navigator.language || 'en').slice(0, 2);
   var TEXT = {
-    en: { title: 'Scoreboard', empty: 'Nothing from Home Assistant yet. An automation sends the board, as the add-on\'s description says.', noApi: 'Glasshouse is not answering.' },
-    sv: { title: 'Resultattavla', empty: 'Inget från Home Assistant ännu. En automation skickar tavlan, som tilläggets beskrivning säger.', noApi: 'Glasshouse svarar inte.' }
+    en: { title: 'Scoreboard', wait: 'One moment…', empty: 'Nothing from Home Assistant yet. An automation sends the board, as the add-on\'s description says.', noApi: 'Glasshouse is not answering.' },
+    sv: { title: 'Resultattavla', wait: 'Ett ögonblick…', empty: 'Inget från Home Assistant ännu. En automation skickar tavlan, som tilläggets beskrivning säger.', noApi: 'Glasshouse svarar inte.' }
   };
   function say(k) { return (TEXT[lang] || TEXT.en)[k]; }
   function $(id) { return document.getElementById(id); }
@@ -196,7 +196,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
       $('bpage').textContent = '';
       var empty = document.createElement('div');
       empty.className = 'bempty';
-      empty.textContent = name === 'board' ? say('empty') : say('noApi');
+      empty.textContent = name === 'wait' ? say('wait') : name === 'board' ? say('empty') : say('noApi');
       $('brows').appendChild(empty);
       return 0;
     }
@@ -225,11 +225,17 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
     var n = boardDraw(b, name);
     var seconds = b && typeof b.seconds === 'number' && b.seconds >= 3 ? Math.min(b.seconds, 60) : 0;
     var ms = seconds ? seconds * 1000 : bPages > 1 ? bPages * BOARD_PAGE_MS : 6000 + 600 * n;
-    $('bleft').style.webkitTransitionDuration = $('bleft').style.transitionDuration = (ms / 1000) + 's';
-    document.body.className = corner().slice(1);
+    // The bar runs down from full, started again for each card.
+    var bar = $('bleft').style;
+    bar.webkitTransition = bar.transition = 'none';
+    bar.width = '100%';
+    $('bleft').offsetWidth;
+    bar.webkitTransition = bar.transition = 'width ' + (ms / 1000) + 's linear';
+    bar.width = '0';
+    // The waiting card is already up: the message takes its place in it.
+    document.body.className = 'bon' + corner();
     bOpen = true;
     showing = name;
-    setTimeout(function () { if (bOpen) document.body.className = 'bon' + corner(); }, 30);
     clearTimeout(bTimer);
     bTimer = setTimeout(close, ms);
   }
@@ -237,7 +243,10 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
   /*
    * The message under name. Glasshouse answers only while this window is on
    * the screen, so the first asks as it opens can be refused: tried again a
-   * quarter of a second apart, for a few seconds.
+   * quarter of a second apart, for up to 10 s. On a C6 (webOS 11.1)
+   * SurfaceManager listed the window only once the card was drawn, about 5 s
+   * after the launch while it was still transparent, so a card waiting for
+   * its message is put up first.
    */
   function fetchMessage(name, cb) {
     var tries = 0;
@@ -247,7 +256,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
           var m = d.messages && d.messages[name];
           return cb(m ? m.message : null, true);
         }
-        if (++tries < 16) return setTimeout(ask, 250);
+        if (++tries < 40) return setTimeout(ask, 250);
         cb(null, false);
       });
     })();
@@ -272,6 +281,11 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
   function start(params) {
     var name = typeof params.message === 'string' ? params.message : 'board';
     readSettings(function () {
+      if (!bOpen) {
+        boardDraw(null, 'wait');
+        document.body.className = corner().slice(1);
+        setTimeout(function () { document.body.className = 'bon' + corner(); }, 30);
+      }
       fetchMessage(name, function (message, answered) {
         if (!answered) return show(null, '');
         show(message, name);
